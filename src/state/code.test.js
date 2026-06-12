@@ -17,7 +17,7 @@ import {
 } from './code';
 import { set as languageSet } from './languages';
 import { setUastQuery } from './options';
-import { clear as errorsClear } from './errors';
+import { clear as errorsClear, add as errorsAdd } from './errors';
 
 describe('code/reducer', () => {
   it('SET', () => {
@@ -111,6 +111,33 @@ describe('code/actions', () => {
     ];
 
     return store.dispatch(runParser()).then(() => {
+      expect(store.getActions()).toEqual(expectedActions);
+    });
+  });
+
+  it('runParserWithQuery failure - should dispatch PARSE_FAILED and errors', () => {
+    fetch.mockResponse(
+      JSON.stringify({
+        status: 2,
+        errors: [{ message: 'error parsing UAST: syntax error at line 5' }],
+      }),
+      { status: 500, statusText: 'Internal Server Error' }
+    );
+
+    const store = mockStore({
+      code: { code: 'invalid syntax', filename: 'test.py' },
+      options: { mode: 'semantic', customServer: false, customServerUrl: '' },
+      languages: { selected: '' },
+      versions: { loadedFrom: undefined },
+    });
+    const expectedActions = [
+      errorsClear('parse'),
+      { type: PARSE },
+      { type: PARSE_FAILED },
+      errorsAdd(['error parsing UAST: syntax error at line 5'], 'parse'),
+    ];
+
+    return store.dispatch(runParserWithQuery()).then(() => {
       expect(store.getActions()).toEqual(expectedActions);
     });
   });

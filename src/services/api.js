@@ -14,28 +14,30 @@ function returnUnexpectedError(err) {
   throw [unexpectedErrorMsg];
 }
 
+// The Go backend returns the same JSON error format for all error statuses
+// (400, 408, 500): { status: 2, errors: [{ message: "..." }] }
+function extractErrors(resp) {
+  return resp
+    .json()
+    .then(json => json.errors.map(e => e.message))
+    .catch(returnUnexpectedError)
+    .then(errors => {
+      throw errors;
+    });
+}
+
 function checkStatus(resp) {
   if (resp.status < 200 || resp.status >= 300) {
-    const error = new Error(resp.statusText);
-    error.response = resp;
-    throw error;
+    return extractErrors(resp);
   }
   return resp;
 }
 
 function parseError(resp) {
-  // Bad Request, try to read error message
-  if (resp.status === 400) {
-    return resp
-      .json()
-      .then(json => json.errors.map(e => e.message))
-      .catch(returnUnexpectedError)
-      .then(errors => {
-        throw errors;
-      });
+  if (resp.ok) {
+    return resp;
   }
-
-  return checkStatus(resp);
+  return extractErrors(resp);
 }
 
 export function parse(mode, language, filename, code, query, serverUrl) {
@@ -59,31 +61,31 @@ export function parse(mode, language, filename, code, query, serverUrl) {
 }
 
 function normalizeError(err) {
-  if (typeof err === 'object' && err.hasOwnProperty('message')) {
-    return err.message;
-  } else if (typeof err === 'string') {
+  if (Array.isArray(err)) {
     return err;
   }
+  if (typeof err === 'object' && err.hasOwnProperty('message')) {
+    return [err.message];
+  } else if (typeof err === 'string') {
+    return [err];
+  }
 
-  return null;
+  return [null];
 }
 
 export function getGist(gist) {
-  return new Promise((resolve, reject) => {
-    return fetch(apiUrl('/gist?url=' + gist), {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-      .then(checkStatus)
-      .then(resp => resp.text())
-      .then(code => resolve(code))
-      .catch(err => {
-        log.error(err);
-        reject([err].map(normalizeError));
-      });
-  });
+  return fetch(apiUrl('/gist?url=' + gist), {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+    .then(checkStatus)
+    .then(resp => resp.text())
+    .catch(err => {
+      log.error(err);
+      return Promise.reject(normalizeError(err));
+    });
 }
 
 export function version(serverUrl) {
@@ -113,6 +115,6 @@ export function info(endpoint, serverUrl) {
     .then(resp => resp.json())
     .catch(err => {
       log.error(err);
-      return Promise.reject([err].map(normalizeError));
+      return Promise.reject(normalizeError(err));
     });
 }

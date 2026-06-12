@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(npm install:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx prettier:*)",
+      "Bash(npx craco:*)",
+      "Bash(SKIP_PREFLIGHT_CHECK=true npx craco test --watchAll=false 2>&1)"
+    ]
+  }
+}
