@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm -v)",
+      "Bash(yarn -v)",
+      "Bash(yarn install:*)",
+      "Bash(npm run:*)",
+      "Bash(./node_modules/.bin/eslint 'src/**/*.js')",
+      "Bash(echo \"ESLINT_EXIT=$?\")",
+      "Bash(./node_modules/.bin/prettier -l 'src/**/*.js')",
+      "Bash(echo \"PRETTIER_EXIT=$?\")",
+      "Bash(CI=true npm test)"
+    ]
+  }
+}

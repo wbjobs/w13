@@ -24,8 +24,11 @@ function checkStatus(resp) {
 }
 
 function parseError(resp) {
-  // Bad Request, try to read error message
-  if (resp.status === 400) {
+  // The babelfish server returns the same JSON body for every error status
+  // (400, 408, 500, ...): {"status":2,"errors":[{"message":"..."}]}. Read the
+  // error messages out of it for any non-2xx response instead of throwing a
+  // bare HTTP status text and losing the real cause.
+  if (resp.status < 200 || resp.status >= 300) {
     return resp
       .json()
       .then(json => json.errors.map(e => e.message))
@@ -35,7 +38,7 @@ function parseError(resp) {
       });
   }
 
-  return checkStatus(resp);
+  return resp;
 }
 
 export function parse(mode, language, filename, code, query, serverUrl) {
